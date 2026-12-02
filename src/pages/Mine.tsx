@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import {
   BarChart3, Bell, ChevronRight, CloudOff, Download, FolderTree, Info, ShieldCheck,
-  Tags, UploadCloud, History,
+  Tags, UploadCloud, History, Sparkles,
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { db } from '../db/db'
@@ -75,6 +75,7 @@ export function MinePage() {
           <MenuItem icon={<Tags size={18} />} label="事件类型管理" desc="增删自定义事件，如「谢师宴」" to="/me/events" />
           <MenuItem icon={<FolderTree size={18} />} label="家庭分组管理" desc="父亲家族、母亲娘家等" to="/me/families" />
           <MenuItem icon={<Bell size={18} />} label="提醒设置" desc="生日、结婚纪念日" to="/me/reminders" />
+          <MenuItem icon={<Sparkles size={18} />} label="AI 识别设置" desc="可选：用视觉大模型识别手写账本" to="/me/ai" />
         </MenuGroup>
 
         <MenuGroup title="数据">

@@ -93,6 +93,15 @@
 - 清空数据
 - PWA 安装 + 离线可用
 
+### AI 视觉识别（可选，默认关闭）
+- 默认走本机 tesseract.js，图片不出设备
+- 可在「我的 → AI 识别设置」填入自己的 Gemini Key，导入页多出「用 AI 识别」按钮
+- 点击后弹隐私确认，同意才把**当次选中的图片**发给模型
+- 实测：手写楷体账本 8 行、表格翻拍照 5 行，姓名 / 日期 / 事件 / 金额 / 收送方向**零错误**，
+  缺年份的行会主动标 `issues` 而不瞎猜
+- 国内直连不通，需要反向代理：见 [`deploy/README.md`](deploy/README.md)（Cloudflare Worker / 阿里云香港 / 函数计算三种方案）
+- 密钥只存 `localStorage`，不进 IndexedDB，因此**不会出现在 JSON 备份里**
+
 ---
 
 ## 技术栈
@@ -142,6 +151,7 @@ npm run preview              # 另开终端
 node scripts/e2e.mjs         # 核心流程
 node scripts/e2e2.mjs        # CSV / 同名 / 冲突 / 备份 / 离线
 node scripts/e2e3.mjs        # 其余页面视觉检查
+node scripts/ai-e2e.mjs      # AI 识别通道（需本地起一个 Gemini 反代，见 deploy/README.md）
 ```
 
 ---
@@ -199,14 +209,19 @@ src/
 │   ├── personMatch.ts   人物匹配 + 重复检测
 │   ├── importer.ts      Excel/CSV 读取、表头识别、字段映射
 │   ├── ocr.ts           tesseract.js 封装（懒加载 + 进度）
+│   ├── aiOcr.ts         AI 视觉通道：配置、请求、结果归一化
 │   ├── imageTools.ts    旋转 / 裁剪 / 灰度增强
 │   ├── dataOps.ts       记录与人物写操作、批次导入与撤销
 │   ├── backup.ts        JSON 备份恢复、CSV 导出
 │   ├── stats.ts         统计聚合
 │   ├── money.ts         分/元转换、中文数字
 │   └── date.ts          日期工具
-├── pages/               首页、人物、人物详情、往来、统计、导入、导入历史、我的…
+├── pages/               首页、人物、人物详情、往来、统计、导入、导入历史、我的、AI 设置…
 └── state/ui.tsx         全局弹层与 Toast
+
+deploy/
+├── cloudflare-worker.js Gemini 反向代理（Cloudflare Worker）
+└── README.md            三种代理方案对比与部署步骤
 ```
 
 ---

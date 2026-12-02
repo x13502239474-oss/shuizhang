@@ -16,6 +16,7 @@ import { RemindersPage } from './pages/Reminders'
 import { BackupPage } from './pages/Backup'
 import { PrivacyPage, AboutPage } from './pages/Info'
 import { SearchPage } from './pages/Search'
+import { AiSettingsPage } from './pages/AiSettings'
 
 // 统计与导入依赖较重（recharts / xlsx），按需加载
 const StatsPage = lazy(() => import('./pages/Stats').then((m) => ({ default: m.StatsPage })))
@@ -66,6 +67,7 @@ export default function App() {
               <Route path="/me/events" element={<EventTypesPage />} />
               <Route path="/me/families" element={<FamiliesPage />} />
               <Route path="/me/reminders" element={<RemindersPage />} />
+              <Route path="/me/ai" element={<AiSettingsPage />} />
               <Route path="/me/backup" element={<BackupPage />} />
               <Route path="/me/privacy" element={<PrivacyPage />} />
               <Route path="/me/about" element={<AboutPage />} />

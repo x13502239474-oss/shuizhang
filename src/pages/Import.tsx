@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import {
   AlertCircle, ArrowLeft, Camera, Check, ChevronDown, Copy, Crop, FileSpreadsheet,
-  ImagePlus, Loader2, PenLine, Plus, RotateCw, Search, Trash2, Upload, X, ZoomIn,
+  ImagePlus, Loader2, PenLine, Plus, RotateCw, Search, Sparkles, Trash2, Upload, X, ZoomIn,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -18,6 +18,10 @@ import {
   IMPORT_FIELDS, type ImportField, type TableData,
 } from '../lib/importer'
 import { recognizeImage } from '../lib/ocr'
+import {
+  aiReady, aiRecordsToDrafts, grantAiConsent, hasAiConsent, loadAiConfig,
+  recognizeWithAI, type AiConfig,
+} from '../lib/aiOcr'
 import { transformImage } from '../lib/imageTools'
 import { useUI } from '../state/ui'
 import { Avatar, Chip, Confirm, Empty, MoneyText, Sheet } from '../components/ui'
@@ -65,6 +69,10 @@ export function ImportPage() {
   const [importing, setImporting] = useState(false)
   const [result, setResult] = useState<{ batchId: string; records: number; persons: number } | null>(null)
   const [confirmUndo, setConfirmUndo] = useState(false)
+  const [aiCfg] = useState<AiConfig>(() => loadAiConfig())
+  const [aiBusy, setAiBusy] = useState(false)
+  const [aiMsg, setAiMsg] = useState('')
+  const [aiConsentOpen, setAiConsentOpen] = useState(false)
 
   const cameraRef = useRef<HTMLInputElement>(null)
   const albumRef = useRef<HTMLInputElement>(null)
@@ -133,6 +141,57 @@ export function ImportPage() {
     } finally {
       setOcrBusy(false)
       setOcrPct(0)
+    }
+  }
+
+  /* ---------- AI 识别（可选通道） ---------- */
+
+  function startAi() {
+    if (!aiReady(aiCfg)) {
+      toast('请先在「我的 → AI 识别设置」里填好密钥')
+      return
+    }
+    if (!hasAiConsent()) {
+      setAiConsentOpen(true)
+      return
+    }
+    void runAi()
+  }
+
+  async function runAi() {
+    if (!images.length) return
+    setAiBusy(true)
+    setAiMsg('正在上传图片…')
+    try {
+      const allDrafts: DraftRecord[] = []
+      const texts: string[] = []
+      for (let i = 0; i < images.length; i++) {
+        const img = images[i]
+        setAiMsg(`AI 识别第 ${i + 1} / ${images.length} 张`)
+        const res = await recognizeWithAI(img.dataUrl, aiCfg, eventNames)
+        texts.push(res.ocrText)
+        setImages((prev) => prev.map((x) => (x.id === img.id ? { ...x, text: res.ocrText, done: true } : x)))
+        allDrafts.push(
+          ...aiRecordsToDrafts(res, {
+            sourceImage: img.id,
+            eventNames,
+          }),
+        )
+      }
+      if (!allDrafts.length) {
+        toast('AI 没有解析出记录，可换模型重试或改用手动录入')
+        setAiBusy(false)
+        return
+      }
+      setRawText(texts.filter(Boolean).join('\n'))
+      setDrafts(detectDuplicates(matchPersons(allDrafts, persons), records))
+      setStep('review')
+      toast(`AI 识别出 ${allDrafts.length} 条，请逐条核对`)
+    } catch (e: any) {
+      toast(e?.message ?? 'AI 识别失败')
+    } finally {
+      setAiBusy(false)
+      setAiMsg('')
     }
   }
 
@@ -497,6 +556,28 @@ export function ImportPage() {
                   <p className="mt-2 px-1 text-[10.5px] leading-relaxed text-ink-faint">
                     首次识别需联网下载中文识别引擎（约 20MB），之后可离线使用。识别完成后可在校对页删除原图。
                   </p>
+
+                  <div className="mt-3 border-t border-line/70 pt-3">
+                    {aiReady(aiCfg) ? (
+                      <>
+                        <button className="btn-ghost w-full py-2.5" onClick={startAi} disabled={aiBusy || ocrBusy}>
+                          {aiBusy ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />}
+                          {aiBusy ? 'AI 识别中…' : `用 AI 识别（${images.length} 张，上传图片）`}
+                        </button>
+                        {aiBusy && <div className="mt-2 text-center text-[11px] text-ink-mute">{aiMsg}</div>}
+                        <p className="mt-2 px-1 text-[10.5px] leading-relaxed text-ink-faint">
+                          手写、表格、模糊照片效果明显好于本地识别；图片会发给 {aiCfg.model}，仅用于本次识别。
+                        </p>
+                      </>
+                    ) : (
+                      <button
+                        className="w-full py-2 text-center text-[11.5px] text-ink-mute underline decoration-line-strong underline-offset-2"
+                        onClick={() => navigate('/me/ai')}
+                      >
+                        识别不准？可开启 AI 视觉识别（需自备密钥）
+                      </button>
+                    )}
+                  </div>
                 </>
               )}
             </>
@@ -981,6 +1062,27 @@ export function ImportPage() {
           setConfirmUndo(false)
           toast('已撤销本次导入')
           navigate('/me')
+        }}
+      />
+
+      <Confirm
+        open={aiConsentOpen}
+        title="图片将上传到模型服务商"
+        desc={
+          <span>
+            接下来会把你选中的 {images.length} 张账本照片发送到{' '}
+            <span className="text-ink">{aiCfg.model}</span> 进行识别，仅用于本次解析。
+            这是你自愿开启的可选通道，随时可以在「我的 → AI 识别设置」里关闭。
+            不放心的话，用上一步的本地识别即可，图片不会离开手机。
+          </span>
+        }
+        confirmText="同意并识别"
+        cancelText="用本地识别"
+        onCancel={() => setAiConsentOpen(false)}
+        onConfirm={() => {
+          grantAiConsent()
+          setAiConsentOpen(false)
+          void runAi()
         }}
       />
     </div>
