@@ -566,7 +566,7 @@ export function ImportPage() {
                         </button>
                         {aiBusy && <div className="mt-2 text-center text-[11px] text-ink-mute">{aiMsg}</div>}
                         <p className="mt-2 px-1 text-[10.5px] leading-relaxed text-ink-faint">
-                          手写、表格、模糊照片效果明显好于本地识别；图片会发给 {aiCfg.model}，仅用于本次识别。
+                          手写、表格、模糊照片效果明显好于本地识别；图片经自建中转发给 {aiCfg.model}，仅用于本次识别。
                         </p>
                       </>
                     ) : (
@@ -574,7 +574,7 @@ export function ImportPage() {
                         className="w-full py-2 text-center text-[11.5px] text-ink-mute underline decoration-line-strong underline-offset-2"
                         onClick={() => navigate('/me/ai')}
                       >
-                        识别不准？可开启 AI 视觉识别（需自备密钥）
+                        识别不准？可开启 AI 视觉识别（国内直连，无需加速器）
                       </button>
                     )}
                   </div>

@@ -40,7 +40,24 @@ export interface ProviderPreset {
   hint: string
 }
 
+/** 随账自建的 Gemini 加速通道（Cloudflare Worker，国内可直连） */
+export const RELAY_ENDPOINT = 'https://gemini.xiaguowei.xyz'
+/** 该通道的访问令牌。写在代码里意味着它会公开——只用来挡掉随手盗用，不是真正的机密 */
+export const RELAY_TOKEN = 'sz-f9ad3d593460b9299114eea4619d8cc63e55'
+
 export const PROVIDERS: ProviderPreset[] = [
+  {
+    id: 'relay',
+    label: 'Gemini 加速通道（国内直连）',
+    protocol: 'gemini',
+    endpoint: RELAY_ENDPOINT,
+    domestic: true,
+    hint: '走自建中转，国内网络直接可用，不需要加速器。用的是你自己的 Google Key，密钥只存在中转服务器上。',
+    models: [
+      { id: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash-Lite · 快，免费额度 20 次/天' },
+      { id: 'gemini-3.1-flash-lite', label: 'Gemini 3.1 Flash-Lite · 备用' },
+    ],
+  },
   {
     id: 'zhipu',
     label: '智谱 GLM（国内直连）',
@@ -93,11 +110,11 @@ export const PROVIDERS: ProviderPreset[] = [
 
 export const DEFAULT_AI: AiConfig = {
   enabled: false,
-  providerId: 'zhipu',
-  protocol: 'openai',
-  endpoint: ZHIPU_ENDPOINT,
-  key: '',
-  model: 'glm-4v-flash',
+  providerId: 'relay',
+  protocol: 'gemini',
+  endpoint: RELAY_ENDPOINT,
+  key: RELAY_TOKEN,
+  model: 'gemini-3.5-flash-lite',
 }
 
 const LS_KEY = 'shuizhang:ai'

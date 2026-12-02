@@ -10,3 +10,4 @@ screenshots
 !.vscode/extensions.json
 .idea
 *.tsbuildinfo
+deploy/.wrangler

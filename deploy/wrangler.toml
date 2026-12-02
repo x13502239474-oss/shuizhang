@@ -1,0 +1,5 @@
+name = "shuizhang-gemini"
+main = "cloudflare-worker.js"
+compatibility_date = "2026-01-01"
+
+# 变量在部署后通过 wrangler secret put 写入，不要写在这个文件里

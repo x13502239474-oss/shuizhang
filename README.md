@@ -95,14 +95,18 @@
 
 ### AI 视觉识别（可选，默认关闭）
 - 默认走本机 tesseract.js，图片不出设备
-- 在「我的 → AI 识别设置」里选服务商、填自己的 Key，导入页就会多出「用 AI 识别」按钮
-- 点击后弹隐私确认，同意才把**当次选中的图片**发给服务商
-- **支持两类协议**：OpenAI 兼容（智谱 GLM / 通义千问 / 自建 FreeLLMAPI、Ollama）与 Gemini 原生
-- **国内直连优先**：智谱 `glm-4v-flash`、通义 `qwen-vl-plus` 都在国内可直连，不需要任何代理
-- Gemini 实测：手写楷体账本 8 行、表格翻拍照 5 行，姓名 / 日期 / 事件 / 金额 / 收送方向**零错误**，
-  缺年份的行会主动标 `issues` 而不瞎猜；但免费额度只有 20 次/天且常 503，国内还要代理
-- 密钥只存 `localStorage`，不进 IndexedDB，因此**不会出现在 JSON 备份里**
-- 若坚持用 Gemini，反代方案见 [`deploy/README.md`](deploy/README.md)
+- 在「我的 → AI 识别设置」打开开关即可用，**默认已接好自建加速通道**，国内网络无需任何代理
+- 点击「用 AI 识别」会弹隐私确认，同意才把**当次选中的图片**发出
+- 用的是 Google Gemini（`gemini-3.5-flash-lite`），实测手写账本 8 行、表格翻拍 5 行，
+  姓名 / 日期 / 事件 / 金额 / 收送方向**零错误**，缺年份的行主动标 `issues` 而不瞎猜
+- 链路：浏览器 → `gemini.xiaguowei.xyz`（Cloudflare Worker）→ Google Gemini
+  - 手机/电脑只连国内可达的域名，Worker 在境外帮你连 Google
+  - **Google Key 只存在 Worker 的环境变量里，前端拿不到**
+  - 前端只带一个 `APP_TOKEN`，泄露了也只是被蹭免费额度，改一行就能换
+- 也支持智谱 GLM、通义千问、任意 OpenAI 兼容接口（FreeLLMAPI / Ollama）
+- 配置只存 `localStorage`，不进 IndexedDB，因此**不会出现在 JSON 备份里**
+
+> 加速通道由 `deploy/cloudflare-worker.js` 部署而来，维护命令见 [`deploy/README.md`](deploy/README.md)。
 
 ---
 

@@ -1,5 +1,28 @@
 # AI 识别 · 反向代理部署说明
 
+## 已部署实例（当前随账在用）
+
+| 项 | 值 |
+|---|---|
+| Worker 名 | `shuizhang-gemini` |
+| 国内访问地址 | `https://gemini.xiaguowei.xyz` |
+| 账号 | `x13502239474@gmail.com`（Account `81c4ef2adb0d29902af41fbaeacdc6f1`） |
+| 密钥 | `GEMINI_KEY`（Google Key）、`APP_TOKEN`（前端携带的令牌）都放在 Worker Secret 里 |
+
+常用维护命令（在 `deploy/` 目录执行）：
+
+```bash
+npx wrangler deploy                        # 改完 worker 代码后重新部署
+npx wrangler secret put APP_TOKEN          # 换令牌（前端 aiOcr.ts 里的 RELAY_TOKEN 同步改）
+npx wrangler tail                          # 看实时日志
+npx wrangler deployments list              # 部署历史
+```
+
+> `APP_TOKEN` 写在公开仓库的前端代码里，等于公开。它只用来挡掉随手盗用，
+> 真正的 Google Key 不在前端。如果发现额度被异常消耗，换一个 `APP_TOKEN` 即可。
+
+
+
 > **先看这里：如果你只是想让 AI 识别在国内能用，不需要部署任何东西。**
 > 在「我的 → AI 识别设置」把服务商换成 **智谱 GLM** 或 **阿里通义千问**，
 > 这两个都在国内可直连，注册即有免费额度，填个 Key 就能用。
