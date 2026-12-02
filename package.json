@@ -3,7 +3,7 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "水账 · 中国传统人情往来管理",
+  "description": "随账 · 中国传统人情往来管理",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",

@@ -24,8 +24,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png'],
       manifest: {
-        name: '水账 · 人情往来',
-        short_name: '水账',
+        name: '随账 · 人情往来',
+        short_name: '随账',
         description: '以人为中心的中国传统人情往来档案，本地存储，离线可用。',
         lang: 'zh-CN',
         start_url: base,

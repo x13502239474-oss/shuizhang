@@ -154,7 +154,7 @@ export function RemindersPage() {
         )}
 
         <p className="mt-3 px-1 text-[11px] leading-relaxed text-ink-mute">
-          提醒日期由你手动设置，水账不会根据身份证或其他信息自动推算。公历日期，闰年 2 月 29 日自动按 2 月 28 日处理。
+          提醒日期由你手动设置，随账不会根据身份证或其他信息自动推算。公历日期，闰年 2 月 29 日自动按 2 月 28 日处理。
         </p>
       </div>
 

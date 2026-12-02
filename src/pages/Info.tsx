@@ -35,14 +35,14 @@ export function PrivacyPage() {
         <Section title="数据存在哪里">
           <p>
             所有人物、往来记录、提醒、事件类型与导入历史，都保存在你当前浏览器的
-            IndexedDB 本地数据库中。水账没有后端服务器，也没有账号系统。
+            IndexedDB 本地数据库中。随账没有后端服务器，也没有账号系统。
           </p>
           <p>清除浏览器数据、卸载浏览器或重装系统，都会导致数据丢失。请定期在「备份与恢复」中导出 JSON 备份。</p>
         </Section>
 
         <Section title="关于跨设备">
           <p>
-            水账部署在 GitHub Pages 上，它是纯静态托管，没有数据库。因此
+            随账部署在 GitHub Pages 上，它是纯静态托管，没有数据库。因此
             <strong className="font-medium text-ink">不同设备之间不会自动同步</strong>。
           </p>
           <p>如果你在手机和电脑上都要用，可以在一台设备导出 JSON，再到另一台设备用「合并」方式恢复。</p>
@@ -67,7 +67,7 @@ export function PrivacyPage() {
         </Section>
 
         <Section title="如何彻底删除">
-          <p>「我的 → 备份与恢复 → 清空全部数据」会删除本机所有水账数据。</p>
+          <p>「我的 → 备份与恢复 → 清空全部数据」会删除本机所有随账数据。</p>
           <p>也可以在浏览器设置中清除本站点的网站数据，效果相同。</p>
         </Section>
       </div>
@@ -80,7 +80,7 @@ export function AboutPage() {
   return (
     <div>
       <PageHeader
-        title="关于水账"
+        title="关于随账"
         left={
           <button onClick={() => navigate(-1)} className="-mr-1 rounded-full p-1.5 text-ink-soft">
             <ArrowLeft size={19} />
@@ -90,7 +90,7 @@ export function AboutPage() {
       <div className="px-4 pb-10 pt-6">
         <div className="flex flex-col items-center text-center">
           <Logo size={64} />
-          <h1 className="display mt-3 text-[24px] font-semibold tracking-wide text-ink">水账</h1>
+          <h1 className="display mt-3 text-[24px] font-semibold tracking-wide text-ink">随账</h1>
           <p className="mt-1 text-[11px] tracking-[0.2em] text-ink-mute">人情往来档案 · v1.0.0</p>
           <p className="mt-4 max-w-[300px] text-[12.5px] leading-[1.8] text-ink-soft">
             以人为中心，以关系为线索，以事件为记录单位，以礼金为往来数据。
@@ -104,7 +104,7 @@ export function AboutPage() {
             这些事，靠记忆会淡，靠流水账又记不住。
           </p>
           <p>
-            水账试着把这件事做好：先建立人物档案，记住他和你是什么关系、属于哪个家族；
+            随账试着把这件事做好：先建立人物档案，记住他和你是什么关系、属于哪个家族；
             再把每一次往来挂在具体的人与具体的事件上。金额可以留空，因为人情不总是钱。
           </p>
           <p>多年以后，你依然能查到：某个人，在某件事上，和你之间发生过什么。</p>

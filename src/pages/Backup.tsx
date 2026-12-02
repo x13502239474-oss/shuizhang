@@ -36,7 +36,7 @@ export function BackupPage() {
       if (json.app !== 'shuizhang') throw new Error('格式不符')
       setPreview({ file: json, name: f.name })
     } catch {
-      toast('无法读取该文件，请确认是水账导出的 JSON 备份')
+      toast('无法读取该文件，请确认是随账导出的 JSON 备份')
     }
   }
 

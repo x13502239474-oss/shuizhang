@@ -162,7 +162,7 @@ await ctx.setOffline(true)
 await page.reload({ waitUntil: 'domcontentloaded' })
 await page.waitForTimeout(1500)
 const offlineText = await page.locator('body').innerText()
-log('离线仍可打开:', offlineText.includes('水账'), '| 首页元素:', offlineText.includes('记一笔'))
+log('离线仍可打开:', offlineText.includes('随账'), '| 首页元素:', offlineText.includes('记一笔'))
 await shot(page, '27-offline')
 await ctx.setOffline(false)
 

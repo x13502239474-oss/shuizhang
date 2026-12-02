@@ -1,7 +1,7 @@
-/** 水账 Logo：两个人（关系）+ 账本横线（记录） */
+/** 随账 Logo：两个人（关系）+ 账本横线（记录） */
 export function Logo({ size = 32, className }: { size?: number; className?: string }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 64 64" fill="none" className={className} aria-label="水账">
+    <svg width={size} height={size} viewBox="0 0 64 64" fill="none" className={className} aria-label="随账">
       <rect x="0.75" y="0.75" width="62.5" height="62.5" rx="14" fill="#F7F4ED" stroke="#E4DFD2" strokeWidth="1.5" />
       <circle cx="25" cy="26" r="8.5" stroke="#3E5C4B" strokeWidth="2.2" />
       <circle cx="39" cy="26" r="8.5" stroke="#3E5C4B" strokeWidth="2.2" opacity="0.55" />

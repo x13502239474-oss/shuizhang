@@ -45,7 +45,7 @@ export default function App() {
   if (!ready) {
     return (
       <div className="flex h-[60vh] items-center justify-center">
-        <div className="text-[12px] tracking-[0.2em] text-ink-faint">水账</div>
+        <div className="text-[12px] tracking-[0.2em] text-ink-faint">随账</div>
       </div>
     )
   }

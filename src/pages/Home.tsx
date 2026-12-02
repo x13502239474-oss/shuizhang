@@ -59,7 +59,7 @@ export function HomePage() {
         <div className="flex items-center gap-2.5">
           <Logo size={38} />
           <div>
-            <div className="display text-[19px] font-semibold leading-none tracking-wide text-ink">水账</div>
+            <div className="display text-[19px] font-semibold leading-none tracking-wide text-ink">随账</div>
             <div className="mt-1 text-[10.5px] tracking-[0.22em] text-ink-mute">人情往来档案</div>
           </div>
         </div>

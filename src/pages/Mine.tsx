@@ -58,7 +58,7 @@ export function MinePage() {
         <div className="flex items-center gap-3 rounded-lg border border-line bg-paper-card px-4 py-4">
           <Logo size={42} />
           <div className="min-w-0 flex-1">
-            <div className="display text-[15px] font-semibold text-ink">水账</div>
+            <div className="display text-[15px] font-semibold text-ink">随账</div>
             <div className="mt-0.5 text-[11px] text-ink-mute">
               {persons} 位人物 · {records} 条往来
             </div>
@@ -85,18 +85,18 @@ export function MinePage() {
 
         <MenuGroup title="关于">
           <MenuItem icon={<ShieldCheck size={18} />} label="隐私说明" desc="数据在哪里、会不会上传" to="/me/privacy" />
-          <MenuItem icon={<Info size={18} />} label="关于水账" to="/me/about" />
+          <MenuItem icon={<Info size={18} />} label="关于随账" to="/me/about" />
         </MenuGroup>
 
         <div className="mt-5 flex items-start gap-2 rounded-lg border border-line bg-paper-deep/40 px-4 py-3">
           <CloudOff size={15} className="mt-0.5 shrink-0 text-ink-mute" />
           <p className="text-[11px] leading-relaxed text-ink-mute">
-            水账部署在 GitHub Pages，没有云端数据库。数据只存在当前设备浏览器中，
+            随账部署在 GitHub Pages，没有云端数据库。数据只存在当前设备浏览器中，
             <span className="text-ink-soft">不会自动同步到其他设备</span>，更换设备或清理浏览器数据前请先导出 JSON 备份。
           </p>
         </div>
 
-        <p className="py-6 text-center text-[10.5px] text-ink-faint">水账 v1.0 · 人情往来档案</p>
+        <p className="py-6 text-center text-[10.5px] text-ink-faint">随账 v1.0 · 人情往来档案</p>
       </div>
     </div>
   )

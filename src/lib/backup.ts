@@ -50,7 +50,7 @@ export async function buildBackup(): Promise<BackupFile> {
 export async function downloadBackup() {
   const b = await buildBackup()
   const stamp = new Date().toISOString().slice(0, 10)
-  download(`水账备份-${stamp}.json`, JSON.stringify(b, null, 2))
+  download(`随账备份-${stamp}.json`, JSON.stringify(b, null, 2))
   await db.settings.put({ key: 'lastBackupAt', value: Date.now() })
   return b
 }
@@ -70,7 +70,7 @@ export interface RestoreResult {
 /** 从备份文件恢复。replace=清空后覆盖，merge=按 id 去重合并 */
 export async function restoreBackup(json: BackupFile, mode: RestoreMode): Promise<RestoreResult> {
   if (!json || json.app !== 'shuizhang' || !json.data) {
-    throw new Error('这不是有效的水账备份文件')
+    throw new Error('这不是有效的随账备份文件')
   }
   const d = json.data
   const res: RestoreResult = {
@@ -154,7 +154,7 @@ export async function exportRecordsCsv() {
         new Date(r.createdAt).toLocaleString('zh-CN'),
       ]
     })
-  download(`水账-人情记录-${new Date().toISOString().slice(0, 10)}.csv`, toCsv(headers, rows), 'text/csv;charset=utf-8')
+  download(`随账-人情记录-${new Date().toISOString().slice(0, 10)}.csv`, toCsv(headers, rows), 'text/csv;charset=utf-8')
 }
 
 export async function exportPersonsCsv() {
@@ -191,7 +191,7 @@ export async function exportPersonsCsv() {
       s.last,
     ]
   })
-  download(`水账-人物档案-${new Date().toISOString().slice(0, 10)}.csv`, toCsv(headers, rows), 'text/csv;charset=utf-8')
+  download(`随账-人物档案-${new Date().toISOString().slice(0, 10)}.csv`, toCsv(headers, rows), 'text/csv;charset=utf-8')
 }
 
 export async function clearAllData() {

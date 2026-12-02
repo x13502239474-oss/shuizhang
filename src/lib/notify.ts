@@ -25,7 +25,7 @@ export async function checkTodayReminders(): Promise<number> {
     if (sent[r.id] === stamp) continue
     const person = await db.persons.get(r.personId)
     if (!person) continue
-    new Notification('水账 · 今日提醒', {
+    new Notification('随账 · 今日提醒', {
       body: `${person.name} ${r.title || (r.type === 'birthday' ? '生日' : r.type === 'anniversary' ? '纪念日' : '重要日子')}`,
       icon: `${import.meta.env.BASE_URL}icons/icon-192.png`,
       tag: r.id,

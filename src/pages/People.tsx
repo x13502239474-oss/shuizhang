@@ -194,7 +194,7 @@ export function PeoplePage() {
             <Empty
               icon={<Users size={26} />}
               title={persons.length ? '没有符合条件的人物' : '还没有人物档案'}
-              desc={persons.length ? '试试清空筛选条件或换个关键词。' : '人物是水账的核心。先建立一个亲友档案吧。'}
+              desc={persons.length ? '试试清空筛选条件或换个关键词。' : '人物是随账的核心。先建立一个亲友档案吧。'}
               action={
                 !persons.length ? (
                   <button className="btn-primary" onClick={() => openPerson()}>
