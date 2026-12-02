@@ -73,6 +73,7 @@ export function ImportPage() {
   const [aiBusy, setAiBusy] = useState(false)
   const [aiMsg, setAiMsg] = useState('')
   const [aiConsentOpen, setAiConsentOpen] = useState(false)
+  const [clearAsk, setClearAsk] = useState<null | 'result' | 'all'>(null)
 
   const cameraRef = useRef<HTMLInputElement>(null)
   const albumRef = useRef<HTMLInputElement>(null)
@@ -193,6 +194,30 @@ export function ImportPage() {
       setAiBusy(false)
       setAiMsg('')
     }
+  }
+
+  /* ---------- 清空 ---------- */
+
+  /** 只清识别结果：保留照片，回到上传步骤重新识别 */
+  function clearResult() {
+    setDrafts([])
+    setRawText('')
+    setImages((prev) => prev.map((i) => ({ ...i, text: undefined, done: false })))
+    setStep(images.length ? 'prepare' : 'source')
+    setClearAsk(null)
+    toast('已清空识别结果')
+  }
+
+  /** 全部清空：照片、文件、原文、记录都清掉，回到选择来源 */
+  function clearAll() {
+    setImages([])
+    setDrafts([])
+    setRawText('')
+    setTable(null)
+    setMapping([])
+    setStep('source')
+    setClearAsk(null)
+    toast('已清空本次导入')
   }
 
   /* ---------- 文本 → 记录 ---------- */
@@ -408,8 +433,24 @@ export function ImportPage() {
           </div>
         </div>
         {step === 'review' && (
-          <button className="btn-primary px-3 py-1.5 text-[12.5px]" onClick={() => setStep('confirm')}>
-            下一步
+          <div className="flex items-center gap-1">
+            <button
+              className="rounded-full px-2 py-1.5 text-[12px] text-ink-mute"
+              onClick={() => setClearAsk('result')}
+            >
+              清空
+            </button>
+            <button className="btn-primary px-3 py-1.5 text-[12.5px]" onClick={() => setStep('confirm')}>
+              下一步
+            </button>
+          </div>
+        )}
+        {step === 'prepare' && (images.length > 0 || table) && (
+          <button
+            className="rounded-full px-2 py-1.5 text-[12px] text-ink-mute"
+            onClick={() => setClearAsk('all')}
+          >
+            清空
           </button>
         )}
       </header>
@@ -478,6 +519,13 @@ export function ImportPage() {
               <div className="flex items-center justify-between">
                 <div className="text-[12px] font-medium tracking-[0.12em] text-ink-mute">账本照片 · {images.length} 张</div>
                 <div className="flex gap-2">
+                  <button
+                    className="rounded-full p-1.5 text-ink-faint"
+                    onClick={() => setClearAsk('all')}
+                    aria-label="清空照片"
+                  >
+                    <Trash2 size={15} />
+                  </button>
                   <button className="btn-ghost px-2.5 py-1.5 text-[12px]" onClick={() => cameraRef.current?.click()}>
                     <Camera size={14} /> 拍照
                   </button>
@@ -1079,6 +1127,26 @@ export function ImportPage() {
           toast('已撤销本次导入')
           navigate('/me')
         }}
+      />
+
+      <Confirm
+        open={clearAsk === 'result'}
+        title="清空识别结果？"
+        desc="会清掉所有已解析的记录和原文，照片保留。清空后可以重新识别，也可以改用手动录入。"
+        confirmText="清空"
+        danger
+        onCancel={() => setClearAsk(null)}
+        onConfirm={clearResult}
+      />
+
+      <Confirm
+        open={clearAsk === 'all'}
+        title="清空本次导入？"
+        desc="照片、表格、原文和已解析的记录都会被清掉，回到第一步重新开始。已经导入进账本的数据不受影响。"
+        confirmText="全部清空"
+        danger
+        onCancel={() => setClearAsk(null)}
+        onConfirm={clearAll}
       />
 
       <Confirm
