@@ -9,34 +9,99 @@ import type { Direction, DraftRecord } from '../types'
 import { KINSHIP_OPTIONS } from '../types'
 import { uid } from './utils'
 
+export type AiProtocol = 'gemini' | 'openai'
+
 export interface AiConfig {
   enabled: boolean
-  /** 服务地址，留空用官方 */
+  /** 选中的服务商预设 id */
+  providerId: string
+  /** 接口协议：Gemini 原生，或 OpenAI 兼容（智谱 / 通义 / 自定义） */
+  protocol: AiProtocol
+  /** 服务地址，留空用该协议的官方地址 */
   endpoint: string
-  /** 访问密钥：官方 Key，或自建反代的访问令牌 */
+  /** 访问密钥 */
   key: string
   /** 模型名 */
   model: string
 }
 
 export const OFFICIAL_ENDPOINT = 'https://generativelanguage.googleapis.com'
+export const ZHIPU_ENDPOINT = 'https://open.bigmodel.cn/api/paas/v4'
+export const DASHSCOPE_ENDPOINT = 'https://dashscope.aliyuncs.com/compatible-mode/v1'
 
-export const AI_MODELS = [
-  { id: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash-Lite · 推荐，快且省额度' },
-  { id: 'gemini-3.5-flash', label: 'Gemini 3.5 Flash · 更准，偶尔 503' },
-  { id: 'gemini-3.1-flash-lite', label: 'Gemini 3.1 Flash-Lite · 备用' },
-  { id: 'gemini-flash-lite-latest', label: 'Gemini Flash-Lite Latest · 跟随最新' },
+export interface ProviderPreset {
+  id: string
+  label: string
+  protocol: AiProtocol
+  endpoint: string
+  models: { id: string; label: string }[]
+  /** 国内可直连，不需要任何代理 */
+  domestic: boolean
+  hint: string
+}
+
+export const PROVIDERS: ProviderPreset[] = [
+  {
+    id: 'zhipu',
+    label: '智谱 GLM（国内直连）',
+    protocol: 'openai',
+    endpoint: ZHIPU_ENDPOINT,
+    domestic: true,
+    hint: '在 open.bigmodel.cn 注册即可，glm-4v-flash 有免费额度。国内网络直接可用，不需要代理。',
+    models: [
+      { id: 'glm-4v-flash', label: 'glm-4v-flash · 免费额度，够用' },
+      { id: 'glm-4.5v', label: 'glm-4.5v · 更强，按量计费' },
+      { id: 'glm-4v-plus', label: 'glm-4v-plus · 老版增强' },
+    ],
+  },
+  {
+    id: 'dashscope',
+    label: '阿里通义千问（国内直连）',
+    protocol: 'openai',
+    endpoint: DASHSCOPE_ENDPOINT,
+    domestic: true,
+    hint: '在阿里云百炼控制台开通并创建 API-KEY，qwen-vl 系列有免费额度。国内直连。',
+    models: [
+      { id: 'qwen-vl-plus', label: 'qwen-vl-plus · 性价比高' },
+      { id: 'qwen-vl-max', label: 'qwen-vl-max · 更准' },
+      { id: 'qwen3-vl-flash', label: 'qwen3-vl-flash · 快' },
+    ],
+  },
+  {
+    id: 'gemini',
+    label: 'Google Gemini（需代理）',
+    protocol: 'gemini',
+    endpoint: '',
+    domestic: false,
+    hint: '国内直连不通，必须开加速器或自建反向代理（见 deploy/README.md）。',
+    models: [
+      { id: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash-Lite · 快且省额度' },
+      { id: 'gemini-3.5-flash', label: 'Gemini 3.5 Flash · 更准，偶尔 503' },
+      { id: 'gemini-3.1-flash-lite', label: 'Gemini 3.1 Flash-Lite · 备用' },
+    ],
+  },
+  {
+    id: 'custom',
+    label: '自定义 OpenAI 兼容接口',
+    protocol: 'openai',
+    endpoint: '',
+    domestic: true,
+    hint: '任何兼容 /chat/completions 的服务，例如你本机跑的 FreeLLMAPI、Ollama、vLLM。',
+    models: [],
+  },
 ]
-
-const LS_KEY = 'shuizhang:ai'
-const LS_CONSENT = 'shuizhang:ai-consent'
 
 export const DEFAULT_AI: AiConfig = {
   enabled: false,
-  endpoint: '',
+  providerId: 'zhipu',
+  protocol: 'openai',
+  endpoint: ZHIPU_ENDPOINT,
   key: '',
-  model: 'gemini-3.5-flash-lite',
+  model: 'glm-4v-flash',
 }
+
+const LS_KEY = 'shuizhang:ai'
+const LS_CONSENT = 'shuizhang:ai-consent'
 
 export function loadAiConfig(): AiConfig {
   try {
@@ -75,7 +140,8 @@ export function aiReady(cfg: AiConfig): boolean {
 
 export function aiEndpointLabel(cfg: AiConfig): string {
   const ep = (cfg.endpoint || '').trim()
-  if (!ep || ep === OFFICIAL_ENDPOINT) return 'Google 官方'
+  if (!ep) return '未填写'
+  if (ep === OFFICIAL_ENDPOINT) return 'Google 官方'
   try {
     return new URL(ep).host
   } catch {
@@ -175,24 +241,26 @@ async function postGenerate(
   body: unknown,
   signal?: AbortSignal,
 ): Promise<any> {
-  const base = (cfg.endpoint || OFFICIAL_ENDPOINT).trim().replace(/\/+$/, '')
-  const url = `${base}/v1beta/models/${encodeURIComponent(cfg.model.trim())}:generateContent`
+  const base = (cfg.endpoint || (cfg.protocol === 'gemini' ? OFFICIAL_ENDPOINT : '')).trim().replace(/\/+$/, '')
+  if (!base) throw new AiError('config', '还没有填写服务地址')
+  const isGemini = cfg.protocol === 'gemini'
+  const url = isGemini
+    ? `${base}/v1beta/models/${encodeURIComponent(cfg.model.trim())}:generateContent`
+    : `${base}/chat/completions`
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+  if (isGemini) headers['x-goog-api-key'] = cfg.key.trim()
+  else headers.Authorization = `Bearer ${cfg.key.trim()}`
+
   let res: Response
   try {
-    res = await fetch(url, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-goog-api-key': cfg.key.trim(),
-      },
-      body: JSON.stringify(body),
-      signal,
-    })
+    res = await fetch(url, { method: 'POST', headers, body: JSON.stringify(body), signal })
   } catch (e) {
     if ((e as any)?.name === 'AbortError') throw new AiError('abort', '已取消')
     throw new AiError(
       'network',
-      '连不上服务地址。国内网络直连 Google 会失败，需要开启加速器，或把「服务地址」改成你自建的代理地址。',
+      isGemini
+        ? '连不上 Google。国内网络直连会失败，需要开加速器或自建代理；也可以换成智谱 / 通义这类国内直连的服务商。'
+        : '连不上服务地址。请检查网络、地址是否写对，以及该服务是否允许浏览器直接访问（CORS）。',
     )
   }
   if (!res.ok) {
@@ -202,14 +270,37 @@ async function postGenerate(
   return res.json()
 }
 
+/** 从各家响应里取出纯文本 */
+function extractText(cfg: AiConfig, json: any): string {
+  if (cfg.protocol === 'gemini') {
+    return (json?.candidates?.[0]?.content?.parts ?? []).map((p: any) => p.text ?? '').join('')
+  }
+  const c = json?.choices?.[0]?.message?.content
+  if (typeof c === 'string') return c
+  if (Array.isArray(c)) return c.map((p: any) => (typeof p === 'string' ? p : p?.text ?? '')).join('')
+  return ''
+}
+
+function buildTextBody(cfg: AiConfig, prompt: string) {
+  if (cfg.protocol === 'gemini') {
+    return {
+      contents: [{ role: 'user', parts: [{ text: prompt }] }],
+      generationConfig: { temperature: 0, maxOutputTokens: 16 },
+    }
+  }
+  return {
+    model: cfg.model.trim(),
+    messages: [{ role: 'user', content: prompt }],
+    temperature: 0,
+    max_tokens: 16,
+  }
+}
+
 /** 测试连通性：发一条极短的纯文本请求 */
 export async function testAiConnection(cfg: AiConfig): Promise<{ ms: number; model: string }> {
   const t0 = Date.now()
-  const json = await postGenerate(cfg, {
-    contents: [{ role: 'user', parts: [{ text: '回复一个字：好' }] }],
-    generationConfig: { temperature: 0, maxOutputTokens: 8 },
-  })
-  const text = (json?.candidates?.[0]?.content?.parts ?? []).map((p: any) => p.text ?? '').join('')
+  const json = await postGenerate(cfg, buildTextBody(cfg, '回复一个字：好'))
+  const text = extractText(cfg, json)
   if (!text) {
     const blocked = json?.promptFeedback?.blockReason
     throw new AiError('empty', blocked ? `请求被拦截：${blocked}` : '接口没有返回内容')
@@ -316,19 +407,36 @@ export async function recognizeWithAI(
   cfg: AiConfig,
   eventNames: string[],
 ): Promise<AiOcrResult> {
+  const prompt = buildPrompt(eventNames)
   const { mime, data } = stripDataUrl(dataUrl)
-  const json = await postGenerate(cfg, {
-    contents: [
-      {
-        role: 'user',
-        parts: [{ text: buildPrompt(eventNames) }, { inline_data: { mime_type: mime, data } }],
-      },
-    ],
-    generationConfig: { temperature: 0, responseMimeType: 'application/json' },
-  })
+  const body =
+    cfg.protocol === 'gemini'
+      ? {
+          contents: [
+            {
+              role: 'user',
+              parts: [{ text: prompt }, { inline_data: { mime_type: mime, data } }],
+            },
+          ],
+          generationConfig: { temperature: 0, responseMimeType: 'application/json' },
+        }
+      : {
+          model: cfg.model.trim(),
+          messages: [
+            {
+              role: 'user',
+              content: [
+                { type: 'text', text: prompt },
+                { type: 'image_url', image_url: { url: `data:${mime};base64,${data}` } },
+              ],
+            },
+          ],
+          temperature: 0,
+          max_tokens: 4096,
+        }
 
-  const cand = json?.candidates?.[0]
-  const text = (cand?.content?.parts ?? []).map((p: any) => p.text ?? '').join('')
+  const json = await postGenerate(cfg, body)
+  const text = extractText(cfg, json)
   if (!text) {
     const blocked = json?.promptFeedback?.blockReason
     if (blocked) throw new AiError('blocked', `图片被安全策略拦截：${blocked}`)

@@ -1,11 +1,10 @@
-import { useState } from 'react'
-import { ArrowLeft, Check, Eye, EyeOff, Loader2, ShieldAlert, Sparkles, Trash2, Wifi } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { ArrowLeft, Check, Eye, EyeOff, Loader2, ShieldAlert, Sparkles, Trash2, Wifi, Zap } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { PageHeader, Toggle } from '../components/ui'
 import { useUI } from '../state/ui'
 import {
-  AI_MODELS,
-  OFFICIAL_ENDPOINT,
+  PROVIDERS,
   aiEndpointLabel,
   clearAiConfig,
   loadAiConfig,
@@ -23,11 +22,22 @@ export function AiSettingsPage() {
   const [testing, setTesting] = useState(false)
   const [testResult, setTestResult] = useState<{ ok: boolean; msg: string } | null>(null)
 
+  const provider = useMemo(
+    () => PROVIDERS.find((p) => p.id === cfg.providerId) ?? PROVIDERS[0],
+    [cfg.providerId],
+  )
+
   function patch(p: Partial<AiConfig>) {
     const next = { ...cfg, ...p }
     setCfg(next)
     saveAiConfig(next)
     setTestResult(null)
+  }
+
+  function pickProvider(id: string) {
+    const p = PROVIDERS.find((x) => x.id === id)
+    if (!p) return
+    patch({ providerId: p.id, protocol: p.protocol, endpoint: p.endpoint, model: p.models[0]?.id ?? '' })
   }
 
   async function onTest() {
@@ -50,12 +60,13 @@ export function AiSettingsPage() {
   function onClear() {
     clearAiConfig()
     revokeAiConsent()
-    setCfg({ enabled: false, endpoint: '', key: '', model: 'gemini-3.5-flash-lite' })
+    const d = loadAiConfig()
+    setCfg({ ...d, enabled: false, key: '' })
     setTestResult(null)
     toast('已清除 AI 配置与授权')
   }
 
-  const ready = cfg.enabled && !!cfg.key.trim()
+  const ready = cfg.enabled && !!cfg.key.trim() && !!cfg.model.trim()
 
   return (
     <div>
@@ -76,8 +87,8 @@ export function AiSettingsPage() {
             <span className="text-[13px] font-medium text-ink">拍照识别可以走视觉大模型</span>
           </div>
           <p className="mt-1.5 text-[11.5px] leading-relaxed text-ink-soft">
-            默认用本机的 Tesseract 识别，不上传任何图片。开启这里的通道后，你可以在导入页选择
-            「用 AI 识别」——识别质量明显更好，尤其是手写账本和表格，但<span className="text-clay">图片会上传到模型服务商</span>。
+            默认用本机的 Tesseract 识别，不上传任何图片。开启这里的通道后，导入页会多出
+            「用 AI 识别」——手写账本和表格的准确率明显更高，但<span className="text-clay">图片会上传到服务商</span>。
           </p>
         </div>
 
@@ -85,25 +96,44 @@ export function AiSettingsPage() {
           <div className="min-w-0 flex-1">
             <div className="text-[14px] text-ink">启用 AI 识别</div>
             <div className="mt-0.5 text-[11px] text-ink-mute">
-              {ready ? `已配置 · ${aiEndpointLabel(cfg)} · ${cfg.model}` : '关闭中，仅使用本地识别'}
+              {ready ? `已配置 · ${provider.label.split('（')[0]} · ${cfg.model}` : '关闭中，仅使用本地识别'}
             </div>
           </div>
           <Toggle on={cfg.enabled} onChange={(v) => patch({ enabled: v })} />
         </div>
 
         <div className="mt-5">
+          <label className="field-label">服务商</label>
+          <select className="input" value={provider.id} onChange={(e) => pickProvider(e.target.value)}>
+            {PROVIDERS.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.label}
+              </option>
+            ))}
+          </select>
+          <div
+            className={
+              'mt-2 flex items-start gap-2 rounded-md px-3 py-2 text-[11px] leading-relaxed ' +
+              (provider.domestic ? 'bg-moss-pale/50 text-moss-deep' : 'bg-clay-pale/40 text-clay')
+            }
+          >
+            {provider.domestic ? <Zap size={13} className="mt-0.5 shrink-0" /> : <ShieldAlert size={13} className="mt-0.5 shrink-0" />}
+            <span>{provider.hint}</span>
+          </div>
+        </div>
+
+        <div className="mt-5">
           <label className="field-label">服务地址</label>
           <input
             className="input"
-            placeholder={OFFICIAL_ENDPOINT}
+            placeholder="https://..."
             value={cfg.endpoint}
             onChange={(e) => patch({ endpoint: e.target.value })}
             spellCheck={false}
             autoCapitalize="off"
           />
           <p className="mt-1.5 text-[11px] leading-relaxed text-ink-mute">
-            留空则直连 Google 官方。<span className="text-clay">国内直连一定失败</span>
-            ——要么开着加速器，要么填你自建的反向代理地址（见项目 <code>deploy/</code> 目录）。
+            一般不用改。填本机地址（如 <code>http://127.0.0.1:3001/v1</code>）可以接你自建的 FreeLLMAPI / Ollama。
           </p>
         </div>
 
@@ -113,7 +143,7 @@ export function AiSettingsPage() {
             <input
               className="input pr-10"
               type={showKey ? 'text' : 'password'}
-              placeholder="AIza... 或自建代理的访问令牌"
+              placeholder={provider.protocol === 'gemini' ? 'AIza... 或代理访问令牌' : '服务商控制台创建的 API Key'}
               value={cfg.key}
               onChange={(e) => patch({ key: e.target.value })}
               spellCheck={false}
@@ -130,35 +160,33 @@ export function AiSettingsPage() {
             </button>
           </div>
           <p className="mt-1.5 text-[11px] leading-relaxed text-ink-mute">
-            只保存在本机浏览器，不写入数据库，<span className="text-ink-soft">不会进入 JSON 备份</span>，
-            也不会上传到 GitHub。
+            只保存在本机浏览器，不写入数据库，<span className="text-ink-soft">不会进入 JSON 备份</span>，也不会上传到 GitHub。
           </p>
         </div>
 
         <div className="mt-5">
           <label className="field-label">模型</label>
-          <select
-            className="input"
-            value={cfg.model}
-            onChange={(e) => patch({ model: e.target.value })}
-          >
-            {AI_MODELS.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.label}
-              </option>
-            ))}
-            {!AI_MODELS.some((m) => m.id === cfg.model) && <option value={cfg.model}>{cfg.model}</option>}
-          </select>
-          <input
-            className="input mt-2 text-[12.5px]"
-            placeholder="也可以直接填模型 id，例如 gemini-3.1-flash-lite"
-            value={AI_MODELS.some((m) => m.id === cfg.model) ? '' : cfg.model}
-            onChange={(e) => patch({ model: e.target.value.trim() })}
-            spellCheck={false}
-            autoCapitalize="off"
-          />
+          {provider.models.length > 0 ? (
+            <select className="input" value={cfg.model} onChange={(e) => patch({ model: e.target.value })}>
+              {provider.models.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.label}
+                </option>
+              ))}
+              {!provider.models.some((m) => m.id === cfg.model) && <option value={cfg.model}>{cfg.model}</option>}
+            </select>
+          ) : (
+            <input
+              className="input"
+              placeholder="模型 id，例如 glm-4v-flash"
+              value={cfg.model}
+              onChange={(e) => patch({ model: e.target.value.trim() })}
+              spellCheck={false}
+              autoCapitalize="off"
+            />
+          )}
           <p className="mt-1.5 text-[11px] leading-relaxed text-ink-mute">
-            免费额度按模型单独计算：lite 系列宽松，<code>3.8-flash</code> 每天仅 20 次。
+            当前接口：{aiEndpointLabel(cfg)} · {provider.protocol === 'gemini' ? 'Gemini 原生协议' : 'OpenAI 兼容协议'}
           </p>
         </div>
 
@@ -189,7 +217,7 @@ export function AiSettingsPage() {
         <div className="mt-6 rounded-lg border border-line bg-paper-deep/40 px-4 py-3.5">
           <div className="text-[11px] tracking-[0.14em] text-ink-mute">隐私</div>
           <p className="mt-1.5 text-[11.5px] leading-relaxed text-ink-soft">
-            点「用 AI 识别」时，只有你选中的那张图片会发给模型服务商，用于本次识别；本应用不保存图片副本到服务器，
+            点「用 AI 识别」时，只有你选中的那张图片会发给服务商，用于本次识别；本应用不保存图片副本到服务器，
             识别完成后你仍可在校对页删除原图。关闭此开关即回到纯本机识别。
           </p>
         </div>
