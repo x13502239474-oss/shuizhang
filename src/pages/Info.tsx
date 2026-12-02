@@ -59,12 +59,13 @@ export function PrivacyPage() {
           </p>
         </Section>
 
-        <Section title="AI 识别（可选，默认关闭）">
+        <Section title="AI 识别">
           <p>
-            你可以在「我的 → AI 识别设置」里填入自己的模型密钥，启用视觉大模型识别。
-            这是唯一会把数据发出去的通道：只有你主动点击「用 AI 识别」并确认后，
-            <strong className="font-medium text-ink">被选中的那张照片</strong>才会发送给模型服务商，
-            用于本次识别。
+            拍照识别默认走 AI 视觉大模型，链路是：本机 → 自建中转（Cloudflare Worker）→ Google Gemini。
+            这是唯一会把图片发出去的通道，且只有你点击「用 AI 识别」时才会发生：
+            <strong className="font-medium text-ink">被选中的那张照片</strong>会经中转发送给模型，
+            仅用于本次识别，不落盘、不留存。
+            你也可以在「我的 → AI 识别设置」里关掉它，改用纯本机识别。
           </p>
           <p>
             密钥只保存在本机浏览器，不写入数据库，因此不会出现在 JSON 备份里。

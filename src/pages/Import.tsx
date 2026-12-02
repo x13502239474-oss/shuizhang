@@ -20,7 +20,7 @@ import {
 import { recognizeImage } from '../lib/ocr'
 import {
   aiReady, aiRecordsToDrafts, grantAiConsent, hasAiConsent, loadAiConfig,
-  recognizeWithAI, type AiConfig,
+  needsConsent, recognizeWithAI, type AiConfig,
 } from '../lib/aiOcr'
 import { transformImage } from '../lib/imageTools'
 import { useUI } from '../state/ui'
@@ -151,7 +151,7 @@ export function ImportPage() {
       toast('请先在「我的 → AI 识别设置」里填好密钥')
       return
     }
-    if (!hasAiConsent()) {
+    if (needsConsent(aiCfg) && !hasAiConsent()) {
       setAiConsentOpen(true)
       return
     }
@@ -541,43 +541,59 @@ export function ImportPage() {
 
               {images.length > 0 && (
                 <>
-                  <button className="btn-primary mt-4 w-full py-3" onClick={runOcr} disabled={ocrBusy}>
-                    {ocrBusy ? <Loader2 size={17} className="animate-spin" /> : <Camera size={17} />}
-                    {ocrBusy ? '识别中…' : `开始识别 ${images.length} 张图片`}
-                  </button>
-                  {ocrBusy && (
-                    <div className="mt-2">
-                      <div className="h-1 overflow-hidden rounded-full bg-line">
-                        <div className="h-full bg-moss transition-all" style={{ width: `${ocrPct}%` }} />
-                      </div>
-                      <div className="mt-1 text-center text-[11px] text-ink-mute">{ocrMsg}</div>
-                    </div>
-                  )}
-                  <p className="mt-2 px-1 text-[10.5px] leading-relaxed text-ink-faint">
-                    首次识别需联网下载中文识别引擎（约 20MB），之后可离线使用。识别完成后可在校对页删除原图。
-                  </p>
-
-                  <div className="mt-3 border-t border-line/70 pt-3">
-                    {aiReady(aiCfg) ? (
-                      <>
-                        <button className="btn-ghost w-full py-2.5" onClick={startAi} disabled={aiBusy || ocrBusy}>
-                          {aiBusy ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />}
-                          {aiBusy ? 'AI 识别中…' : `用 AI 识别（${images.length} 张，上传图片）`}
+                  {aiReady(aiCfg) ? (
+                    <>
+                      <button className="btn-primary mt-4 w-full py-3" onClick={startAi} disabled={aiBusy || ocrBusy}>
+                        {aiBusy ? <Loader2 size={17} className="animate-spin" /> : <Sparkles size={17} />}
+                        {aiBusy ? 'AI 识别中…' : `用 AI 识别 ${images.length} 张图片`}
+                      </button>
+                      {aiBusy && <div className="mt-2 text-center text-[11px] text-ink-mute">{aiMsg}</div>}
+                      <p className="mt-2 px-1 text-[10.5px] leading-relaxed text-ink-faint">
+                        手写、表格、模糊照片效果明显好于本地识别；图片经自建中转发给 {aiCfg.model}，仅用于本次识别。
+                      </p>
+                      <div className="mt-3 border-t border-line/70 pt-3">
+                        <button
+                          className="w-full py-2 text-center text-[11.5px] text-ink-mute underline decoration-line-strong underline-offset-2"
+                          onClick={runOcr}
+                          disabled={ocrBusy || aiBusy}
+                        >
+                          改用本地识别（不联网，手写体准确率低）
                         </button>
-                        {aiBusy && <div className="mt-2 text-center text-[11px] text-ink-mute">{aiMsg}</div>}
-                        <p className="mt-2 px-1 text-[10.5px] leading-relaxed text-ink-faint">
-                          手写、表格、模糊照片效果明显好于本地识别；图片经自建中转发给 {aiCfg.model}，仅用于本次识别。
-                        </p>
-                      </>
-                    ) : (
+                        {ocrBusy && (
+                          <div className="mt-2">
+                            <div className="h-1 overflow-hidden rounded-full bg-line">
+                              <div className="h-full bg-moss transition-all" style={{ width: `${ocrPct}%` }} />
+                            </div>
+                            <div className="mt-1 text-center text-[11px] text-ink-mute">{ocrMsg}</div>
+                          </div>
+                        )}
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <button className="btn-primary mt-4 w-full py-3" onClick={runOcr} disabled={ocrBusy}>
+                        {ocrBusy ? <Loader2 size={17} className="animate-spin" /> : <Camera size={17} />}
+                        {ocrBusy ? '识别中…' : `开始识别 ${images.length} 张图片`}
+                      </button>
+                      {ocrBusy && (
+                        <div className="mt-2">
+                          <div className="h-1 overflow-hidden rounded-full bg-line">
+                            <div className="h-full bg-moss transition-all" style={{ width: `${ocrPct}%` }} />
+                          </div>
+                          <div className="mt-1 text-center text-[11px] text-ink-mute">{ocrMsg}</div>
+                        </div>
+                      )}
+                      <p className="mt-2 px-1 text-[10.5px] leading-relaxed text-ink-faint">
+                        首次识别需联网下载中文识别引擎（约 20MB），之后可离线使用。识别完成后可在校对页删除原图。
+                      </p>
                       <button
-                        className="w-full py-2 text-center text-[11.5px] text-ink-mute underline decoration-line-strong underline-offset-2"
+                        className="mt-3 w-full border-t border-line/70 py-2.5 text-center text-[11.5px] text-ink-mute underline decoration-line-strong underline-offset-2"
                         onClick={() => navigate('/me/ai')}
                       >
-                        识别不准？可开启 AI 视觉识别（国内直连，无需加速器）
+                        开启 AI 视觉识别（国内直连，识别更准）
                       </button>
-                    )}
-                  </div>
+                    </>
+                  )}
                 </>
               )}
             </>

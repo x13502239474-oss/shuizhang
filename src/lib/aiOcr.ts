@@ -12,6 +12,8 @@ import { uid } from './utils'
 export type AiProtocol = 'gemini' | 'openai'
 
 export interface AiConfig {
+  /** 配置版本，用于老配置迁移 */
+  v?: number
   enabled: boolean
   /** 选中的服务商预设 id */
   providerId: string
@@ -109,7 +111,8 @@ export const PROVIDERS: ProviderPreset[] = [
 ]
 
 export const DEFAULT_AI: AiConfig = {
-  enabled: false,
+  v: 2,
+  enabled: true,
   providerId: 'relay',
   protocol: 'gemini',
   endpoint: RELAY_ENDPOINT,
@@ -125,10 +128,17 @@ export function loadAiConfig(): AiConfig {
     const raw = localStorage.getItem(LS_KEY)
     if (!raw) return { ...DEFAULT_AI }
     const v = JSON.parse(raw)
+    // v1 时代默认关闭，升级到 v2 时跟随新的默认值（保留用户填的地址/密钥/模型）
+    if (!v.v || v.v < 2) return { ...DEFAULT_AI, ...v, enabled: DEFAULT_AI.enabled, v: 2 }
     return { ...DEFAULT_AI, ...v }
   } catch {
     return { ...DEFAULT_AI }
   }
+}
+
+/** 自建中转不需要二次确认；第三方服务商仍要用户点头 */
+export function needsConsent(cfg: AiConfig): boolean {
+  return cfg.providerId !== 'relay'
 }
 
 export function saveAiConfig(cfg: AiConfig) {

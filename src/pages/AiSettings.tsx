@@ -72,7 +72,7 @@ export function AiSettingsPage() {
     <div>
       <PageHeader
         title="AI 识别设置"
-        subtitle="可选功能 · 默认关闭"
+        subtitle="已默认开启 · 可随时关闭"
         left={
           <button onClick={() => navigate(-1)} className="-mr-1 rounded-full p-1.5 text-ink-soft">
             <ArrowLeft size={19} />
